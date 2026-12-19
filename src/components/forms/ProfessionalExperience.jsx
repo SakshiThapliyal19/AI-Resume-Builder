@@ -1,11 +1,5 @@
-import React, { useState } from "react";
-import OpenAI from "openai";
+import { useState } from "react";
 import { Loader } from "lucide-react";
-
-const openai = new OpenAI({
-  apiKey: import.meta.env.VITE_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true,
-});
 
 function ProfessionalExperience({ formData, setFormData }) {
   const [loadingIndex, setLoadingIndex] = useState(null);
@@ -49,34 +43,20 @@ function ProfessionalExperience({ formData, setFormData }) {
     setError(null);
 
     try {
-      const experience = updatedExperience[index];
-      const prompt = `
-        Summarize the following professional experience details into a concise and polished summary of no more than 100 words:
-        Position Title: ${experience.position || "N/A"}
-        Company Name: ${experience.company || "N/A"}
-        City: ${experience.city || "N/A"}
-        State: ${experience.state || "N/A"}
-        From: ${experience.startDate || "N/A"}
-        To: ${experience.endDate || "N/A"}
-      `;
-
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4",
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are an assistant generating concise professional experience summaries. Respond with a clear and polished summary with no more than 100 words.",
-          },
-          { role: "user", content: prompt },
-        ],
+      const response = await fetch("/api/ai/experience", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ experience: updatedExperience[index] }),
       });
-
-      const aiResponse = completion.choices[0].message.content.trim();
-      updatedExperience[index].summary = aiResponse;
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error("Something went wrong. Please try again.");
+      }
+      updatedExperience[index].summary = result.summary;
       setFormData({ ...formData, experience: updatedExperience });
     } catch (err) {
-      console.error("Error fetching AI completion:", err);
+      console.error("Error generating experience summary:", err);
+      setFormData({ ...formData, experience: updatedExperience });
       setError("Something went wrong. Please try again.");
     } finally {
       setLoadingIndex(null);

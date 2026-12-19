@@ -1,11 +1,5 @@
-import React, { useState } from "react";
-import OpenAI from "openai";
+import { useState } from "react";
 import { Loader } from "lucide-react";
-
-const openai = new OpenAI({
-  apiKey: import.meta.env.VITE_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true,
-});
 
 function Summary({ formData, setFormData }) {
   const [loading, setLoading] = useState(false);
@@ -21,22 +15,18 @@ function Summary({ formData, setFormData }) {
     setError(null);
 
     try {
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4",
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are an assistant refining user-written summaries to make them clear and professional. Give only the quoted answer in about 110 words to it after removing quotations, no statement from yourself.",
-          },
-          { role: "user", content: formData.summary || "Write a sample summary about yourself." },
-        ],
+      const response = await fetch("/api/ai/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ summary: formData.summary || "" }),
       });
-
-      const aiResponse = completion.choices[0].message.content.trim();
-      setFormData({ ...formData, summary: aiResponse });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error("Something went wrong. Please try again.");
+      }
+      setFormData({ ...formData, summary: result.summary });
     } catch (err) {
-      console.error("Error fetching AI completion:", err);
+      console.error("Error refining summary:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
